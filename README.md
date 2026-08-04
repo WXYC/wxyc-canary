@@ -313,7 +313,11 @@ aws cloudformation deploy \
 
 **Name new resources into the `wxyc-canary*` namespace.** The deploy role is least-privilege and scoped by name prefix — `function:wxyc-canary*`, `log-group:/aws/lambda/wxyc-canary*`, `role/wxyc-canary-*`, `rule/wxyc-canary-*`, `alarm:wxyc-canary-*`. A resource named outside that prefix cannot be created by CI: the deploy fails `AccessDenied` mid-changeset and CloudFormation rolls the whole stack back. That is what happened on the stream sampler's first deploy, when it was named `wxyc-stream-listener-sampler`. Adding a resource whose name does not start with `wxyc-canary` requires an out-of-band redeploy of this bootstrap stack with IAM-capable credentials — so prefer the prefix.
 
-Take the stack's `DeployRoleArn` output and set it as the `AWS_DEPLOY_ROLE_ARN` GitHub variable. The OIDC provider is account-global (unique per URL) — when a second WXYC repo adopts OIDC, move the provider into its own shared stack and leave only per-repo roles in each repo's bootstrap.
+Take the stack's `DeployRoleArn` output and set it as the `AWS_DEPLOY_ROLE_ARN` GitHub variable.
+
+> **The OIDC provider is account-global (unique per URL) and this stack owns it. It has other consumers.** [`WXYC/discogs-etl`](https://github.com/WXYC/discogs-etl) adopted OIDC in this account on 2026-08-04 ([discogs-etl#353](https://github.com/WXYC/discogs-etl/issues/353)), and [`WXYC/catalog-explorer`](https://github.com/WXYC/catalog-explorer) followed. Both reference the provider by ARN from their own bootstrap templates rather than re-declaring it: a second `AWS::IAM::OIDCProvider` for the same URL fails with `EntityAlreadyExists`.
+>
+> Two consequences. **Deleting the `wxyc-canary-deploy` stack now breaks those repos' CI deploys**, not just this repo's; the provider goes with it. And moving the provider into its own shared stack is no longer hypothetical work for a future repo: it is deferred work with live cross-repo dependencies, tracked in [#132](https://github.com/WXYC/wxyc-canary/issues/132). Doing it means updating each consumer's `OidcProviderArn` parameter in the same change.
 
 Required GitHub variables:
 
