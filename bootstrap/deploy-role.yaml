@@ -2,7 +2,7 @@ AWSTemplateFormatVersion: '2010-09-09'
 Description: >
   GitHub Actions OIDC provider + least-privilege deploy role for the wxyc-canary
   SAM stack. The OIDC provider is account-global and this stack owns it; other
-  repos consume it, so deleting this stack breaks their CI deploys too (see the
+  repos consume it, so deleting or replacing it breaks their CI deploys too (see the
   GitHubOidcProvider comment below). Future tightening:
   split the deploy role so it holds only cloudformation:* + iam:PassRole on a
   dedicated CFN service role that carries the broad service perms below.
@@ -21,11 +21,12 @@ Resources:
   #   - WXYC/discogs-etl     infra/bootstrap/deploy-role.yaml, since 2026-08-04
   #                          (WXYC/discogs-etl#353)
   #   - WXYC/catalog-explorer bootstrap/deploy-role.yaml
-  # Both external consumers take the ARN as a parameter rather than
-  # re-declaring the resource. Deleting this stack therefore breaks their CI
+  # Both external consumers derive the well-known ARN from the account ID (with
+  # an optional OidcProviderArn override) rather than re-declaring the resource.
+  # Deleting or replacing this stack or this resource therefore breaks their CI
   # deploys, not only this repo's. Extracting the provider to a shared stack is
-  # still the right end state (#132); it requires a coordinated change in each
-  # consumer.
+  # still the right end state (#132); its ARN does not change in the move, so
+  # the consumers' templates need no change.
   GitHubOidcProvider:
     Type: AWS::IAM::OIDCProvider
     Properties:
