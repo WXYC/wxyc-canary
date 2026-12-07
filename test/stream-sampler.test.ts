@@ -223,11 +223,20 @@ describe('parseLatestEntryAt', () => {
     expect(parseLatestEntryAt({ entries: [{ add_time: '2026-09-28T20:31:57.134Z' }] })).toBe('2026-09-28 20:31:57');
   });
 
+  it('converts an ISO time with an explicit offset to UTC', () => {
+    expect(parseLatestEntryAt({ entries: [{ add_time: '2026-09-28T16:31:57-04:00' }] })).toBe('2026-09-28 20:31:57');
+  });
+
   it.each<[string, unknown]>([
     ['no entries', { entries: [] }],
     ['no entries field', { on_air: null }],
     ['a missing add_time', { entries: [{ id: 1 }] }],
     ['an unparseable add_time', { entries: [{ add_time: 'yesterday' }] }],
+    // `new Date` accepts these, but each would invent a time: a bare number,
+    // a loose date, and a zone-less datetime read in the Lambda's local zone.
+    ['a bare-number add_time', { entries: [{ add_time: '12' }] }],
+    ['a loose-date add_time', { entries: [{ add_time: 'March 5' }] }],
+    ['a zone-less add_time', { entries: [{ add_time: '2026-08-20 03:31:12' }] }],
     ['a non-string add_time', { entries: [{ add_time: 1759091517134 }] }],
     ['a non-object body', '<html>Bad Gateway</html>'],
   ])('omits it for %s rather than inventing one', (_label, body) => {

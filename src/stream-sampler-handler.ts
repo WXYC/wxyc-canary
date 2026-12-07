@@ -134,14 +134,16 @@ async function fetchStatus(config: SamplerConfig) {
 }
 
 /**
- * Reads who is on the air. Never throws.
+ * Reads who is on the air, and when the newest flowsheet entry was logged.
+ * Never throws.
  *
  * The listener count is the job's whole purpose and a skipped sample is
  * unrecoverable, so this is the one read that may not fail the run: every
- * failure degrades to `unknown` and the sample is captured regardless. It is
- * not retried and runs alongside the status read, so it can hold the capture
- * back by at most its own budget — which `loadConfig` caps at one status
- * attempt, keeping the run inside the Lambda timeout. The sample's timestamp
+ * failure degrades to `unknown` (and `latestEntryAt` to `undefined`) and the
+ * sample is captured regardless. The entry time is read even when `on_air` is
+ * absent. It is not retried and runs alongside the status read, so it can hold
+ * the capture back by at most its own budget — which `loadConfig` caps at one
+ * status attempt, keeping the run inside the Lambda timeout. The sample's timestamp
  * is taken before either read, so a late capture still lands in its slot.
  */
 async function readOnAir(config: SamplerConfig): Promise<{ onAir: OnAir; latestEntryAt: string | undefined }> {

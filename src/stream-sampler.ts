@@ -221,6 +221,13 @@ export function parseOnAir(body: unknown): OnAir {
 }
 
 /**
+ * ISO-8601 with an explicit `Z` or offset: the only `add_time` shape accepted.
+ * `new Date` also parses bare numbers, loose dates and zone-less datetimes
+ * (read in the Lambda's local zone), each of which would invent a time.
+ */
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+
+/**
  * Reads when the newest flowsheet entry was logged, from the one entry a
  * `GET /flowsheet?limit=1` returns.
  *
@@ -235,7 +242,7 @@ export function parseLatestEntryAt(body: unknown): string | undefined {
   const entries = (body as { entries?: unknown } | null)?.entries;
   if (!Array.isArray(entries)) return undefined;
   const addTime = (entries[0] as { add_time?: unknown } | undefined)?.add_time;
-  if (typeof addTime !== 'string') return undefined;
+  if (typeof addTime !== 'string' || !ISO_INSTANT.test(addTime)) return undefined;
   const parsed = new Date(addTime);
   if (Number.isNaN(parsed.getTime())) return undefined;
   return parsed.toISOString().slice(0, 19).replace('T', ' ');
